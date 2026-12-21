@@ -30,7 +30,7 @@ flowchart LR
     Doc["醫師<br/>(瀏覽器)"]
     App["本系統<br/>(臨床摘要 App)"]
 
-    subgraph Hospital["醫院端 (測試環境由 SMART Sandbox 模擬)"]
+    subgraph Hospital["醫院端"]
         EHR["EHR<br/>門診系統"]
         Auth["Auth Provider<br/>(OAuth 2.0)"]
         FHIR["FHIR Server<br/>(FHIR R4 API)"]
@@ -42,6 +42,8 @@ flowchart LR
     App <-->|"4. 帶 Token 取得<br/>病患 FHIR 資料"| FHIR
     Doc <-->|"5. 檢視視覺化<br/>異常摘要"| App
 ```
+
+> 開發與測試環境中，上述「醫院端」由 **SMART Health IT Sandbox（SMART App Launcher）** 模擬提供。
 
 ### 核心架構設計
 - **雙層憑證隔離（BFF 模式）**：醫院核發的 `access_token` 全程僅保存於後端資料庫，瀏覽器僅持有 `HttpOnly` Session Cookie，避免前端暴露醫療憑證。
