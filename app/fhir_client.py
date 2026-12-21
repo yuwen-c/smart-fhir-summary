@@ -96,6 +96,35 @@ def _extract_bundle_entries(bundle: dict[str, Any]) -> list[dict[str, Any]]:
     return [e["resource"] for e in entries if isinstance(e, dict) and isinstance(e.get("resource"), dict)]
 
 
+async def fetch_practitioner_name(iss: str, access_token: str, fhir_user: str | None) -> str | None:
+    """若 fhirUser 為 Practitioner/{id}，向 FHIR Server 查出醫師真實姓名；失敗則回傳原值。"""
+    if not fhir_user or not fhir_user.startswith("Practitioner/"):
+        return fhir_user
+    url = f"{iss.rstrip('/')}/{fhir_user}"
+    headers = {
+        "Authorization": f"Bearer {access_token}",
+        "Accept": "application/fhir+json, application/json",
+    }
+    try:
+        async with httpx.AsyncClient(timeout=HTTP_TIMEOUT_SECONDS, headers=headers) as client:
+            resp = await client.get(url)
+            resp.raise_for_status()
+            data = resp.json()
+        names = data.get("name") or []
+        if not names:
+            return fhir_user
+        first = names[0]
+        if first.get("text"):
+            return str(first["text"]).strip()
+        prefix = " ".join(first.get("prefix") or []).strip()
+        given = " ".join(first.get("given") or []).strip()
+        family = str(first.get("family") or "").strip()
+        full = " ".join(part for part in [prefix, given, family] if part).strip()
+        return full or fhir_user
+    except Exception:
+        return fhir_user
+
+
 async def fetch_patient_bundle(iss: str, access_token: str, patient_id: str) -> dict[str, Any]:
     """並發向醫院 FHIR Server 取得 Patient、Observation、Condition 與 MedicationRequest。"""
     base = iss.rstrip("/")
@@ -104,9 +133,13 @@ async def fetch_patient_bundle(iss: str, access_token: str, patient_id: str) -> 
         "Accept": "application/fhir+json, application/json",
     }
 
+    target_obs_codes = "85354-9,55284-4,4548-4,2339-0,2345-7,15074-8,39156-5"
     async with httpx.AsyncClient(timeout=HTTP_TIMEOUT_SECONDS, headers=headers) as client:
         patient_task = _fetch_json(client, f"{base}/Patient/{patient_id}")
-        obs_task = _fetch_json(client, f"{base}/Observation?patient={patient_id}&_sort=-date&_count=50")
+        obs_task = _fetch_json(
+            client,
+            f"{base}/Observation?patient={patient_id}&code={target_obs_codes}&_sort=-date&_count=50",
+        )
         cond_task = _fetch_json(client, f"{base}/Condition?patient={patient_id}&clinical-status=active")
         med_task = _fetch_json(client, f"{base}/MedicationRequest?patient={patient_id}&status=active")
 

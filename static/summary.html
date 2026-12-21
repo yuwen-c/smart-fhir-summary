@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>看診異常摘要 — SMART on FHIR</title>
+  <title>門診病歷重點摘要</title>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -15,24 +15,101 @@
     header {
       background: #ffffff;
       border-bottom: 1px solid #e5e7eb;
-      padding: 14px 24px;
+      padding: 10px 20px;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 10px;
     }
     .brand {
-      font-size: 18px;
+      font-size: 15px;
       font-weight: 700;
       color: #111827;
+      letter-spacing: -0.01em;
+    }
+    .header-bar {
+      display: flex;
+      flex: 1;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .practitioner-tag {
+      background: #eff6ff;
+      color: #1d4ed8;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-weight: 600;
+      font-size: 12px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 180px;
+    }
+    .menu-toggle {
+      display: none;
+      width: 32px;
+      height: 32px;
+      padding: 0;
+      border: none;
+      background: transparent;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      line-height: 1;
+      color: #374151;
     }
     .toolbar {
       display: flex;
-      flex-wrap: wrap;
       align-items: center;
       gap: 8px;
       font-size: 14px;
+      white-space: nowrap;
+    }
+    @media (max-width: 640px) {
+      header {
+        flex-direction: column;
+        align-items: stretch;
+        padding: 8px 14px;
+        gap: 0;
+      }
+      .menu-toggle {
+        display: inline-flex;
+      }
+      .toolbar {
+        display: none;
+        flex-direction: column;
+        align-items: stretch;
+        width: 100%;
+        padding-top: 12px;
+        margin-top: 12px;
+        border-top: 1px solid #e5e7eb;
+        gap: 8px;
+      }
+      .toolbar.open {
+        display: flex;
+      }
+      .toolbar .practitioner-tag {
+        text-align: center;
+      }
+      .toolbar button {
+        width: 100%;
+        padding: 10px 12px;
+      }
+      main {
+        margin: 12px auto;
+        padding: 0 12px 32px;
+      }
+      .sheet {
+        padding: 20px 18px;
+        border-radius: 16px;
+      }
     }
     .practitioner-tag {
       background: #eff6ff;
@@ -44,7 +121,8 @@
     }
     button {
       padding: 8px 14px;
-      border-radius: 8px;
+      border-radius: 10px;
+      corner-shape: squircle;
       border: 1px solid #d1d5db;
       background: #ffffff;
       color: #374151;
@@ -67,85 +145,211 @@
     .btn-danger:hover { background: #fef2f2; }
 
     main {
-      max-width: 1040px;
+      max-width: 1000px;
       margin: 24px auto;
-      padding: 0 20px 40px;
+      padding: 0 20px 48px;
       display: flex;
       flex-direction: column;
-      gap: 20px;
+      gap: 16px;
     }
-    .card {
+    .sheet {
       background: #ffffff;
-      border-radius: 12px;
-      padding: 20px 24px;
-      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
+      border-radius: 22px;
+      corner-shape: squircle;
+      padding: 28px 32px;
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.04);
+      border: 1px solid #e5e7eb;
     }
-    .card h2 {
+    .section {
+      padding: 24px 0;
+      border-top: 1px solid #e5e7eb;
+    }
+    .section:first-child {
+      padding-top: 0;
+      border-top: none;
+    }
+    .section:last-child {
+      padding-bottom: 0;
+    }
+    .section h2, .card h2 {
       margin: 0 0 14px;
       font-size: 16px;
       color: #111827;
     }
+    .card {
+      background: #ffffff;
+      border-radius: 18px;
+      corner-shape: squircle;
+      padding: 20px 24px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
+    }
     .patient-bar {
       display: flex;
       flex-wrap: wrap;
-      gap: 16px 28px;
-      align-items: baseline;
+      gap: 10px 16px;
+      align-items: center;
     }
     .patient-name {
-      font-size: 22px;
+      font-size: 24px;
       font-weight: 700;
       color: #111827;
     }
-    .patient-meta {
+    .patient-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 16px;
+      font-weight: 600;
+      color: #111827;
+      background: #f3f4f6;
+      padding: 4px 12px;
+      border-radius: 10px;
+      corner-shape: squircle;
+    }
+    .patient-birth {
       font-size: 14px;
-      color: #4b5563;
+      color: #374151;
     }
     .alerts-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .alert-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .alert-chip-high { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
+    .alert-chip-medium { background: #fffbeb; color: #b45309; border: 1px solid #fde68a; }
+    .alert-chip-ok { background: #f0fdf4; color: #166534; border: 1px solid #bbf7d0; }
+
+    .vitals-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 14px;
+    }
+    .vital-box {
+      border: 1px solid #e5e7eb;
+      border-radius: 14px;
+      corner-shape: squircle;
+      padding: 16px;
+      background: #ffffff;
       display: flex;
       flex-direction: column;
       gap: 10px;
     }
-    .alert-item {
-      padding: 14px 16px;
-      border-radius: 10px;
-      border-left: 5px solid;
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
-    .alert-high {
-      background: #fef2f2;
-      border-color: #dc2626;
-      color: #991b1b;
-    }
-    .alert-medium {
-      background: #fffbeb;
-      border-color: #d97706;
-      color: #92400e;
-    }
-    .alert-ok {
-      background: #f0fdf4;
-      border-color: #16a34a;
-      color: #166534;
-    }
-    .alert-title { font-weight: 700; font-size: 15px; }
-    .alert-detail { font-size: 14px; }
-    .alert-date { font-size: 12px; opacity: 0.8; }
-
-    .vitals-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-      gap: 12px;
-    }
-    .vital-box {
-      border: 1px solid #e5e7eb;
-      border-radius: 10px;
-      padding: 14px 16px;
+    .vital-box.vital-empty {
       background: #f9fafb;
     }
-    .vital-label { font-size: 13px; color: #6b7280; margin-bottom: 6px; }
-    .vital-value { font-size: 20px; font-weight: 700; color: #111827; }
-    .vital-date { font-size: 12px; color: #6b7280; margin-top: 4px; }
+    .vital-value.val-none {
+      color: #4b5563;
+    }
+    @media (max-width: 640px) {
+      .vital-box.vital-empty {
+        padding: 10px 14px;
+      }
+      .vital-box.vital-empty .val-none {
+        display: none;
+      }
+    }
+    .vital-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px 8px;
+    }
+    .vital-label { font-size: 13px; font-weight: 600; color: #374151; }
+    .status-pill {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .pill-ok { background: #dcfce7; color: #166534; }
+    .pill-medium { background: #fef3c7; color: #92400e; }
+    .pill-high { background: #fee2e2; color: #991b1b; }
+    .pill-none { background: #f3f4f6; color: #6b7280; }
+    .vital-value { font-size: 24px; font-weight: 700; color: #111827; line-height: 1.2; }
+    .vital-value.val-high { color: #dc2626; }
+    .vital-value.val-medium { color: #d97706; }
+    .vital-date { font-size: 13px; color: #374151; font-weight: 500; }
+
+    /* 區間量尺條 (Range Gauge) */
+    .gauge-wrap { display: flex; flex-direction: column; gap: 4px; margin-top: 2px; }
+    .gauge-sublabel {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 500;
+      color: #374151;
+    }
+    .gauge-track {
+      position: relative;
+      height: 10px;
+      border-radius: 999px;
+      background: #e5e7eb;
+      overflow: visible;
+    }
+    .gauge-zone-normal {
+      position: absolute;
+      top: 0; left: 0; height: 100%;
+      background: #bbf7d0;
+      border-radius: 999px 0 0 999px;
+    }
+    .gauge-zone-warn {
+      position: absolute;
+      top: 0; height: 100%;
+      background: #fde68a;
+    }
+    .gauge-zone-danger {
+      position: absolute;
+      top: 0; right: 0; height: 100%;
+      background: #fecaca;
+      border-radius: 0 999px 999px 0;
+    }
+    .gauge-threshold {
+      position: absolute;
+      top: -3px;
+      width: 2px;
+      height: 16px;
+      background: #374151;
+    }
+    .gauge-marker {
+      position: absolute;
+      top: -4px;
+      width: 14px;
+      height: 18px;
+      margin-left: -7px;
+      border-radius: 4px;
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.3);
+    }
+    .marker-ok { background: #16a34a; }
+    .marker-medium { background: #d97706; }
+    .marker-high { background: #dc2626; }
+
+    /* 用藥數量分段條 */
+    .med-segments {
+      display: flex;
+      gap: 4px;
+      margin-top: 4px;
+    }
+    .med-seg {
+      flex: 1;
+      height: 10px;
+      border-radius: 3px;
+      background: #e5e7eb;
+    }
+    .med-seg.filled-ok { background: #22c55e; }
+    .med-seg.filled-warn { background: #f59e0b; }
 
     .two-col {
       display: grid;
@@ -162,13 +366,19 @@
     }
     .item-list li {
       padding: 10px 12px;
-      border-radius: 8px;
+      border-radius: 10px;
+      corner-shape: squircle;
       background: #f9fafb;
       border: 1px solid #e5e7eb;
     }
     .item-name { font-weight: 600; font-size: 14px; color: #111827; }
-    .item-sub { font-size: 12px; color: #6b7280; margin-top: 3px; }
-    .empty { color: #6b7280; font-size: 14px; }
+    .item-sub { font-size: 13px; color: #374151; margin-top: 3px; }
+    .empty { color: #4b5563; font-size: 14px; }
+    .item-list li.empty {
+      background: transparent;
+      border: none;
+      padding: 6px 2px;
+    }
 
     .status-banner {
       padding: 16px 20px;
@@ -208,11 +418,15 @@
 </head>
 <body>
   <header>
-    <div class="brand">SMART on FHIR 臨床看診異常摘要系統</div>
-    <div class="toolbar">
-      <span id="practitionerTag" class="practitioner-tag">醫師：載入中...</span>
+    <div class="header-bar">
+      <div class="brand">門診病歷摘要</div>
+      <div class="header-right">
+        <span id="practitionerTag" class="practitioner-tag">載入中...</span>
+        <button id="menuToggle" class="menu-toggle" type="button" aria-label="展開選單" aria-expanded="false">☰</button>
+      </div>
+    </div>
+    <div id="toolbar" class="toolbar">
       <button id="refreshBtn" type="button">重新整理</button>
-      <button id="auditBtn" class="btn-primary" type="button">查看稽核紀錄</button>
       <button id="logoutBtn" class="btn-danger" type="button">登出</button>
     </div>
   </header>
@@ -224,59 +438,39 @@
       <button id="retryBtn" type="button">重試</button>
     </div>
 
-    <section id="contentArea" class="hidden" style="display: flex; flex-direction: column; gap: 20px;">
+    <section id="contentArea" class="sheet hidden">
       <!-- 病患基本資料 -->
-      <div class="card">
+      <div class="section">
         <div class="patient-bar">
           <span id="patientName" class="patient-name">-</span>
-          <span id="patientGenderAge" class="patient-meta">-</span>
-          <span id="patientBirth" class="patient-meta">-</span>
-          <span id="patientId" class="patient-meta">-</span>
+          <span id="patientPrimary" class="patient-primary">-</span>
+          <span id="patientBirth" class="patient-birth">-</span>
         </div>
       </div>
 
-      <!-- 異常預警摘要 -->
-      <div class="card">
-        <h2>異常預警摘要</h2>
-        <div id="alertsList" class="alerts-list"></div>
-      </div>
-
-      <!-- 近期關鍵生命徵象 -->
-      <div class="card">
-        <h2>近期關鍵生命徵象（Observation）</h2>
+      <!-- 生命徵象 -->
+      <div class="section">
+        <h2>生命徵象</h2>
         <div id="vitalsGrid" class="vitals-grid"></div>
       </div>
 
-      <!-- 既有診斷與目前用藥 -->
-      <div class="two-col">
-        <div class="card">
-          <h2>既有診斷（Condition）</h2>
+      <!-- 既有診斷與目前有效用藥 -->
+      <div class="section two-col">
+        <div>
+          <div class="vital-header" style="margin-bottom: 14px;">
+            <h2 style="margin: 0;">既有診斷</h2>
+            <span id="condCountBadge"></span>
+          </div>
           <ul id="conditionsList" class="item-list"></ul>
         </div>
-        <div class="card">
-          <h2>目前用藥（MedicationRequest）</h2>
+        <div>
+          <div class="vital-header" style="margin-bottom: 10px;">
+            <h2 style="margin: 0;">目前有效用藥</h2>
+            <span id="medStatusBadge"></span>
+          </div>
+          <div id="medSummaryBar" style="margin-bottom: 14px;"></div>
           <ul id="medicationsList" class="item-list"></ul>
         </div>
-      </div>
-    </section>
-
-    <!-- 稽核紀錄檢視區 -->
-    <section id="auditSection" class="card hidden">
-      <h2>系統查詢稽核紀錄（Audit Logs）</h2>
-      <p class="audit-note">本稽核紀錄僅保留醫師識別、病患 ID 與存取資源類型，不含病患姓名與檢驗數值明文。</p>
-      <div style="overflow-x: auto;">
-        <table>
-          <thead>
-            <tr>
-              <th>查詢時間 (UTC)</th>
-              <th>查詢醫師</th>
-              <th>病患 ID</th>
-              <th>存取的 FHIR 資源</th>
-              <th>狀態</th>
-            </tr>
-          </thead>
-          <tbody id="auditTableBody"></tbody>
-        </table>
       </div>
     </section>
   </main>
@@ -286,7 +480,6 @@
     const errorBanner = document.getElementById("errorBanner");
     const errorText = document.getElementById("errorText");
     const contentArea = document.getElementById("contentArea");
-    const auditSection = document.getElementById("auditSection");
 
     function escapeHtml(str) {
       return String(str ?? "")
@@ -299,56 +492,179 @@
     function renderAlerts(alerts) {
       const container = document.getElementById("alertsList");
       if (!alerts || alerts.length === 0) {
-        container.innerHTML = `
-          <div class="alert-item alert-ok">
-            <div class="alert-title">目前無異常預警項目</div>
-            <div class="alert-detail">依系統預設規則檢視，血壓、血糖、BMI 與用藥數量皆未觸發警戒門檻。</div>
-          </div>`;
+        container.innerHTML = `<span class="alert-chip alert-chip-ok">目前無異常預警項目</span>`;
         return;
       }
       container.innerHTML = alerts.map(a => {
-        const cls = a.level === "high" ? "alert-high" : "alert-medium";
-        const dateHtml = a.recordedDate ? `<div class="alert-date">量測日期：${escapeHtml(a.recordedDate)}</div>` : "";
-        return `
-          <div class="alert-item ${cls}">
-            <div class="alert-title">${escapeHtml(a.title)}</div>
-            <div class="alert-detail">${escapeHtml(a.detail)}</div>
-            ${dateHtml}
-          </div>`;
+        const cls = a.level === "high" ? "alert-chip-high" : "alert-chip-medium";
+        return `<span class="alert-chip ${cls}" title="${escapeHtml(a.detail)}">${escapeHtml(a.title)}</span>`;
       }).join("");
+    }
+
+    function clampPct(val, min, max) {
+      return Math.max(0, Math.min(100, ((val - min) / (max - min)) * 100));
+    }
+
+    function buildGaugeHtml({ subLabel, rightLabel, value, min, max, threshold, warnStart, level }) {
+      const thPct = clampPct(threshold, min, max);
+      const valPct = clampPct(value, min, max);
+      const warnPct = warnStart !== undefined ? clampPct(warnStart, min, max) : thPct;
+      const markerCls = level === "high" ? "marker-high" : level === "medium" ? "marker-medium" : "marker-ok";
+
+      return `
+        <div class="gauge-wrap">
+          <div class="gauge-sublabel">
+            <span>${escapeHtml(subLabel)}</span>
+            <span>${escapeHtml(rightLabel || `標準 < ${threshold}`)}</span>
+          </div>
+          <div class="gauge-track">
+            <div class="gauge-zone-normal" style="width:${warnPct}%"></div>
+            ${warnPct < thPct ? `<div class="gauge-zone-warn" style="left:${warnPct}%;width:${thPct - warnPct}%"></div>` : ""}
+            <div class="gauge-zone-danger" style="left:${thPct}%;width:${100 - thPct}%"></div>
+            <div class="gauge-threshold" style="left:${thPct}%" title="警戒值 ${threshold}"></div>
+            <div class="gauge-marker ${markerCls}" style="left:${valPct}%" title="病患數值 ${value}"></div>
+          </div>
+        </div>
+      `;
+    }
+
+    function statusPill(level, text) {
+      const cls = level === "high" ? "pill-high" : level === "medium" ? "pill-medium" : level === "ok" ? "pill-ok" : "pill-none";
+      return `<span class="status-pill ${cls}">${escapeHtml(text)}</span>`;
     }
 
     function renderVitals(vitals) {
       const bp = vitals?.bloodPressure;
-      const items = [
+      const bpHigh = bp && ((bp.systolic !== null && bp.systolic >= 140) || (bp.diastolic !== null && bp.diastolic >= 90));
+      const bpLevel = !bp ? "none" : bpHigh ? "high" : "ok";
+      const bpGauges = bp
+        ? (bp.systolic !== null ? buildGaugeHtml({ subLabel: "收縮壓", rightLabel: "標準 < 140", value: bp.systolic, min: 80, max: 200, threshold: 140, warnStart: 120, level: bp.systolic >= 140 ? "high" : "ok" }) : "") +
+          (bp.diastolic !== null ? buildGaugeHtml({ subLabel: "舒張壓", rightLabel: "標準 < 90", value: bp.diastolic, min: 50, max: 130, threshold: 90, warnStart: 80, level: bp.diastolic >= 90 ? "high" : "ok" }) : "")
+        : "";
+
+      const hba1c = vitals?.hba1c;
+      const glucose = vitals?.glucose;
+      let sugarTitle = "血糖 / HbA1c";
+      let sugarVal = "無紀錄";
+      let sugarDate = null;
+      let sugarLevel = "none";
+      let sugarGauge = "";
+      if (hba1c) {
+        sugarTitle = "糖化血色素 (HbA1c)";
+        sugarVal = `${hba1c.value} ${hba1c.unit}`;
+        sugarDate = hba1c.date;
+        sugarLevel = hba1c.value >= 6.5 ? "high" : "ok";
+        sugarGauge = buildGaugeHtml({ subLabel: "正常 < 5.7%", rightLabel: "警戒 >= 6.5%", value: hba1c.value, min: 4.0, max: 10.0, threshold: 6.5, warnStart: 5.7, level: sugarLevel });
+      } else if (glucose) {
+        sugarTitle = "血糖 (Glucose)";
+        sugarVal = `${glucose.value} ${glucose.unit}`;
+        sugarDate = glucose.date;
+        sugarLevel = glucose.value >= 126 ? "high" : "ok";
+        sugarGauge = buildGaugeHtml({ subLabel: "正常 < 100", rightLabel: "警戒 >= 126", value: glucose.value, min: 60, max: 220, threshold: 126, warnStart: 100, level: sugarLevel });
+      }
+
+      const bmi = vitals?.bmi;
+      const bmiLevel = !bmi ? "none" : bmi.value >= 27 ? "medium" : "ok";
+      const bmiGauge = bmi
+        ? buildGaugeHtml({ subLabel: "正常 < 24", rightLabel: "肥胖 >= 27", value: bmi.value, min: 15, max: 40, threshold: 27, warnStart: 24, level: bmiLevel })
+        : "";
+
+      const cards = [
         {
           label: "血壓 (Blood Pressure)",
-          value: bp ? `${bp.systolic ?? "-"} / ${bp.diastolic ?? "-"} ${bp.unit}` : "無紀錄",
-          date: bp?.date
+          level: bpLevel,
+          badge: !bp ? "無紀錄" : bpHigh ? "超標" : "正常",
+          value: bp ? `${bp.systolic ?? "-"} / ${bp.diastolic ?? "-"} mmHg` : "無紀錄",
+          date: bp?.date,
+          visual: bpGauges
         },
         {
-          label: "糖化血色素 (HbA1c)",
-          value: vitals?.hba1c ? `${vitals.hba1c.value} ${vitals.hba1c.unit}` : "無紀錄",
-          date: vitals?.hba1c?.date
-        },
-        {
-          label: "血糖 (Glucose)",
-          value: vitals?.glucose ? `${vitals.glucose.value} ${vitals.glucose.unit}` : "無紀錄",
-          date: vitals?.glucose?.date
+          label: sugarTitle,
+          level: sugarLevel,
+          badge: sugarLevel === "none" ? "無紀錄" : sugarLevel === "high" ? "偏高" : "正常",
+          value: sugarVal,
+          date: sugarDate,
+          visual: sugarGauge
         },
         {
           label: "身體質量指數 (BMI)",
-          value: vitals?.bmi ? `${vitals.bmi.value} ${vitals.bmi.unit}` : "無紀錄",
-          date: vitals?.bmi?.date
+          level: bmiLevel,
+          badge: bmiLevel === "none" ? "無紀錄" : bmiLevel === "medium" ? "過高" : "正常",
+          value: bmi ? `${bmi.value} ${bmi.unit}` : "無紀錄",
+          date: bmi?.date,
+          visual: bmiGauge
         }
       ];
 
-      document.getElementById("vitalsGrid").innerHTML = items.map(v => `
-        <div class="vital-box">
-          <div class="vital-label">${escapeHtml(v.label)}</div>
-          <div class="vital-value">${escapeHtml(v.value)}</div>
-          <div class="vital-date">${v.date ? "日期：" + escapeHtml(v.date) : ""}</div>
+      document.getElementById("vitalsGrid").innerHTML = cards.map(c => {
+        if (c.level === "none") {
+          return `
+            <div class="vital-box vital-empty">
+              <div class="vital-header">
+                <span class="vital-label">${escapeHtml(c.label)}</span>
+                ${statusPill("none", "無紀錄")}
+              </div>
+              <div class="vital-value val-none">無紀錄</div>
+            </div>
+          `;
+        }
+        const valCls = c.level === "high" ? "val-high" : c.level === "medium" ? "val-medium" : "";
+        return `
+          <div class="vital-box">
+            <div class="vital-header">
+              <span class="vital-label">${escapeHtml(c.label)}</span>
+              ${statusPill(c.level, c.badge)}
+            </div>
+            <div class="vital-value ${valCls}">${escapeHtml(c.value)}</div>
+            ${c.visual}
+            ${c.date ? `<div class="vital-date">量測日期：${escapeHtml(c.date)}</div>` : ""}
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderMedicationHeader(medications) {
+      const medCount = (medications || []).length;
+      const medLevel = medCount >= 5 ? "medium" : "ok";
+      const totalSegs = Math.max(6, medCount);
+
+      document.getElementById("medStatusBadge").innerHTML = statusPill(
+        medLevel,
+        medLevel === "medium" ? `多重用藥 (${medCount} 種)` : `共 ${medCount} 種`
+      );
+      document.getElementById("medSummaryBar").innerHTML = `
+        <div class="gauge-wrap">
+          <div class="gauge-sublabel">
+            <span>有效處方分布</span>
+            <span>多重用藥警戒 >= 5 種</span>
+          </div>
+          <div class="med-segments">
+            ${Array.from({ length: totalSegs }, (_, i) => {
+              const filled = i < medCount;
+              const cls = !filled ? "" : i >= 4 ? "filled-warn" : "filled-ok";
+              return `<div class="med-seg ${cls}"></div>`;
+            }).join("")}
+          </div>
         </div>
+      `;
+    }
+
+    function renderConditions(conditions) {
+      const list = [...(conditions || [])].sort((a, b) => (b.onsetDate || "").localeCompare(a.onsetDate || ""));
+      document.getElementById("condCountBadge").innerHTML = statusPill(
+        "none",
+        `共 ${list.length} 項`
+      );
+      const el = document.getElementById("conditionsList");
+      if (list.length === 0) {
+        el.innerHTML = `<li class="empty">目前無相關紀錄</li>`;
+        return;
+      }
+      el.innerHTML = list.map(item => `
+        <li>
+          <div class="item-name">${escapeHtml(item.name)}</div>
+          <div class="item-sub">狀態：${escapeHtml(item.status)}${item.onsetDate ? ` ｜ 起始日期：${escapeHtml(item.onsetDate)}` : ""}</div>
+        </li>
       `).join("");
     }
 
@@ -381,16 +697,17 @@
         }
         const data = await res.json();
 
-        document.getElementById("practitionerTag").textContent = `醫師：${data.practitioner}`;
+        document.getElementById("practitionerTag").textContent = data.practitioner;
         const p = data.patient;
+        const genderMap = { male: "男", female: "女", other: "其他", unknown: "未知" };
+        const genderZh = genderMap[(p.gender || "").toLowerCase()] || p.gender || "未知";
         document.getElementById("patientName").textContent = p.name;
-        document.getElementById("patientGenderAge").textContent = `性別：${p.gender}${p.age !== null ? ` ｜ 年齡：${p.age} 歲` : ""}`;
-        document.getElementById("patientBirth").textContent = `生日：${p.birthDate || "無紀錄"}`;
-        document.getElementById("patientId").textContent = `Patient ID：${p.id}`;
+        document.getElementById("patientPrimary").textContent = `${genderZh} ｜ ${p.age !== null ? `${p.age} 歲` : "年齡未知"}`;
+        document.getElementById("patientBirth").textContent = p.birthDate ? `生日 ${p.birthDate}` : "";
 
-        renderAlerts(data.alerts);
         renderVitals(data.vitals);
-        renderList("conditionsList", data.conditions, "onsetDate", "起始日期");
+        renderMedicationHeader(data.medications);
+        renderConditions(data.conditions);
         renderList("medicationsList", data.medications, "authoredOn", "開立日期");
 
         contentArea.classList.remove("hidden");
@@ -402,42 +719,20 @@
       }
     }
 
-    async function loadAuditLogs() {
-      const res = await fetch("/api/audit-logs");
-      if (res.status === 401) {
-        window.location.href = "/?error=" + encodeURIComponent("登入狀態已過期，請重新由門診系統啟動");
-        return;
-      }
-      const data = await res.json();
-      const tbody = document.getElementById("auditTableBody");
-      if (!data.logs || data.logs.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="5" class="empty">目前尚無稽核紀錄</td></tr>`;
-        return;
-      }
-      tbody.innerHTML = data.logs.map(log => `
-        <tr>
-          <td>${escapeHtml(log.timestamp)}</td>
-          <td>${escapeHtml(log.practitioner_name || "-")}</td>
-          <td>${escapeHtml(log.patient_id)}</td>
-          <td>${escapeHtml(log.resources_accessed)}</td>
-          <td>${escapeHtml(log.status)}</td>
-        </tr>
-      `).join("");
-    }
-
-    document.getElementById("refreshBtn").addEventListener("click", loadSummary);
-    document.getElementById("retryBtn").addEventListener("click", loadSummary);
-
-    document.getElementById("auditBtn").addEventListener("click", async () => {
-      const isHidden = auditSection.classList.contains("hidden");
-      if (isHidden) {
-        await loadAuditLogs();
-        auditSection.classList.remove("hidden");
-        auditSection.scrollIntoView({ behavior: "smooth" });
-      } else {
-        auditSection.classList.add("hidden");
-      }
+    const menuToggle = document.getElementById("menuToggle");
+    const toolbar = document.getElementById("toolbar");
+    menuToggle.addEventListener("click", () => {
+      const isOpen = toolbar.classList.toggle("open");
+      menuToggle.textContent = isOpen ? "✕" : "☰";
+      menuToggle.setAttribute("aria-expanded", String(isOpen));
     });
+
+    document.getElementById("refreshBtn").addEventListener("click", () => {
+      toolbar.classList.remove("open");
+      menuToggle.textContent = "☰";
+      loadSummary();
+    });
+    document.getElementById("retryBtn").addEventListener("click", loadSummary);
 
     document.getElementById("logoutBtn").addEventListener("click", async () => {
       await fetch("/auth/logout", { method: "POST" });

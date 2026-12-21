@@ -142,15 +142,49 @@ def add_audit_log(
         )
 
 
-def list_audit_logs(limit: int = 50) -> list[dict[str, Any]]:
+def list_audit_logs(
+    q: str | None = None,
+    status: str | None = None,
+    page: int = 1,
+    page_size: int = 20,
+) -> dict[str, Any]:
+    conditions: list[str] = []
+    params: list[Any] = []
+
+    if q and q.strip():
+        like = f"%{q.strip()}%"
+        conditions.append("(practitioner_name LIKE ? OR patient_id LIKE ?)")
+        params.extend([like, like])
+
+    if status and status.strip():
+        conditions.append("status = ?")
+        params.append(status.strip().upper())
+
+    where_clause = f"WHERE {' AND '.join(conditions)}" if conditions else ""
+    offset = (page - 1) * page_size
+
     with get_connection() as conn:
+        total = conn.execute(
+            f"SELECT COUNT(*) FROM audit_logs {where_clause}",
+            params,
+        ).fetchone()[0]
+
         rows = conn.execute(
-            """
+            f"""
             SELECT id, timestamp, practitioner_name, patient_id, resources_accessed, status
             FROM audit_logs
+            {where_clause}
             ORDER BY id DESC
-            LIMIT ?
+            LIMIT ? OFFSET ?
             """,
-            (limit,),
+            [*params, page_size, offset],
         ).fetchall()
-        return [dict(r) for r in rows]
+
+    total_pages = max(1, (total + page_size - 1) // page_size)
+    return {
+        "logs": [dict(r) for r in rows],
+        "total": total,
+        "page": page,
+        "page_size": page_size,
+        "total_pages": total_pages,
+    }

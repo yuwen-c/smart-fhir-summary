@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SMART on FHIR 臨床看診異常摘要系統</title>
+  <title>門診病歷重點摘要 — SMART on FHIR</title>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -17,56 +17,100 @@
       color: #1f2937;
       padding: 24px;
     }
-    .card {
+    .container {
       width: 100%;
-      max-width: 520px;
-      background: #ffffff;
-      border-radius: 12px;
-      padding: 32px;
-      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
+      max-width: 780px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
     }
-    h1 {
-      margin: 0 0 8px;
-      font-size: 22px;
+    .page-title {
+      text-align: center;
     }
-    p {
-      margin: 0 0 24px;
-      color: #4b5563;
-      line-height: 1.6;
+    .page-title h1 {
+      margin: 0 0 6px;
+      font-size: 24px;
+      color: #111827;
+    }
+    .page-title p {
+      margin: 0;
       font-size: 14px;
+      color: #4b5563;
     }
     .alert {
       display: none;
-      margin-bottom: 20px;
-      padding: 12px 14px;
-      border-radius: 8px;
+      padding: 12px 16px;
+      border-radius: 12px;
+      corner-shape: squircle;
       background: #fef2f2;
       border: 1px solid #fecaca;
       color: #991b1b;
       font-size: 14px;
     }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 18px;
+    }
+    .card {
+      background: #ffffff;
+      border-radius: 20px;
+      corner-shape: squircle;
+      padding: 26px;
+      border: 1px solid #e5e7eb;
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.04);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 20px;
+    }
+    .role-tag {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+    .role-clinical { background: #eff6ff; color: #1d4ed8; }
+    .role-admin { background: #f3f4f6; color: #374151; }
+    .card h2 {
+      margin: 0 0 8px;
+      font-size: 18px;
+      color: #111827;
+    }
+    .card p {
+      margin: 0;
+      font-size: 14px;
+      color: #4b5563;
+      line-height: 1.6;
+    }
     .btn {
       display: block;
       width: 100%;
-      padding: 14px 18px;
-      border: none;
-      border-radius: 8px;
-      background: #2563eb;
-      color: #ffffff;
-      font-size: 16px;
+      padding: 12px 16px;
+      border-radius: 12px;
+      corner-shape: squircle;
+      font-size: 15px;
       font-weight: 600;
-      cursor: pointer;
       text-align: center;
       text-decoration: none;
     }
-    .btn:hover { background: #1d4ed8; }
+    .btn-primary {
+      background: #2563eb;
+      color: #ffffff;
+    }
+    .btn-primary:hover { background: #1d4ed8; }
+    .btn-secondary {
+      background: #ffffff;
+      color: #1f2937;
+      border: 1px solid #d1d5db;
+    }
+    .btn-secondary:hover { background: #f9fafb; }
     .meta {
-      margin-top: 20px;
-      padding-top: 16px;
-      border-top: 1px solid #e5e7eb;
+      margin-top: 12px;
       font-size: 12px;
       color: #6b7280;
-      line-height: 1.6;
     }
     code {
       background: #f3f4f6;
@@ -76,22 +120,42 @@
   </style>
 </head>
 <body>
-  <main class="card">
-    <h1>SMART on FHIR 臨床看診異常摘要系統</h1>
-    <p>
-      本系統透過標準 <strong>Provider EHR Launch</strong> 與醫院 FHIR Server 整合，
-      協助醫師於看診時快速檢視病患關鍵異常指標、生命徵象與用藥狀態。
-    </p>
+  <main class="container">
+    <div class="page-title">
+      <h1>門診病歷重點摘要系統</h1>
+      <p>SMART on FHIR（Provider EHR Launch）雙角色入口</p>
+    </div>
 
     <div id="errorBox" class="alert"></div>
 
-    <a id="launchBtn" class="btn" href="#">
-      模擬醫院門診系統啟動（Provider EHR Launch）
-    </a>
+    <div class="grid">
+      <section class="card">
+        <div>
+          <span class="role-tag role-clinical">臨床端｜醫師使用</span>
+          <h2>門診病歷重點摘要</h2>
+          <p>
+            模擬由醫院門診系統（EHR）啟動，即時串接 FHIR Server 整理病患的生命徵象、既有診斷與目前有效用藥。
+          </p>
+          <div class="meta">啟動端點：<code id="launchEndpoint"></code></div>
+        </div>
+        <a id="launchBtn" class="btn btn-primary" href="#">
+          模擬醫院門診系統啟動（EHR Launch）
+        </a>
+      </section>
 
-    <div class="meta">
-      <div>啟動端點：<code id="launchEndpoint"></code></div>
-      <div>測試沙盒：<code>https://launch.smarthealthit.org/</code></div>
+      <section class="card">
+        <div>
+          <span class="role-tag role-admin">管理端｜資訊與資安稽核</span>
+          <h2>系統存取稽核紀錄</h2>
+          <p>
+            檢視醫師調閱 FHIR 病歷之去識別化稽核軌跡（包含查詢時間、醫師識別、病患 ID、存取資源與狀態）。
+          </p>
+          <div class="meta">管理端點：<code>/audit</code></div>
+        </div>
+        <a class="btn btn-secondary" href="/audit">
+          進入稽核紀錄後台
+        </a>
+      </section>
     </div>
   </main>
 

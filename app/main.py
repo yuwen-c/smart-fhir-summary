@@ -26,6 +26,7 @@ from app.fhir_client import (
     exchange_code_for_token,
     extract_practitioner_from_id_token,
     fetch_patient_bundle,
+    fetch_practitioner_name,
 )
 from app.rules import build_patient_summary
 
@@ -50,7 +51,7 @@ async def lifespan(_: FastAPI):
 
 
 app = FastAPI(
-    title="SMART on FHIR 臨床看診異常摘要系統",
+    title="門診病歷重點摘要系統 (SMART on FHIR)",
     version="0.2.0",
     lifespan=lifespan,
 )
@@ -94,6 +95,11 @@ def index_page() -> FileResponse:
 @app.get("/summary")
 def summary_page() -> FileResponse:
     return FileResponse(STATIC_DIR / "summary.html")
+
+
+@app.get("/audit")
+def audit_page() -> FileResponse:
+    return FileResponse(STATIC_DIR / "audit.html")
 
 
 @app.get("/auth/launch")
@@ -165,7 +171,12 @@ async def auth_callback(
             status_code=302,
         )
 
-    practitioner_name = extract_practitioner_from_id_token(token_data.get("id_token"))
+    raw_practitioner = extract_practitioner_from_id_token(token_data.get("id_token"))
+    practitioner_name = await fetch_practitioner_name(
+        iss=state_record["iss"],
+        access_token=access_token,
+        fhir_user=raw_practitioner,
+    )
     expires_in = int(token_data.get("expires_in", 3600))
     expires_at = (datetime.now(timezone.utc) + timedelta(seconds=expires_in)).isoformat()
 
@@ -258,7 +269,11 @@ async def get_patient_summary(request: Request) -> dict:
 
 
 @app.get("/api/audit-logs")
-def get_audit_logs(request: Request) -> dict:
-    """回傳近期去識別化稽核紀錄（不含病患姓名與檢驗明文）。"""
-    _get_valid_session(request)
-    return {"logs": list_audit_logs(limit=50)}
+def get_audit_logs(
+    q: str | None = Query(default=None, description="搜尋醫師名稱或病患 ID"),
+    status: str | None = Query(default=None, description="狀態篩選：SUCCESS / FAILED"),
+    page: int = Query(default=1, ge=1, description="頁碼（從 1 開始）"),
+    page_size: int = Query(default=20, ge=1, le=100, description="每頁筆數"),
+) -> dict:
+    """回傳近期去識別化稽核紀錄（支援搜尋、狀態篩選與分頁）。"""
+    return list_audit_logs(q=q, status=status, page=page, page_size=page_size)

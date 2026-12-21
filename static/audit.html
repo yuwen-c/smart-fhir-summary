@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>系統存取稽核紀錄 — SMART on FHIR</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: #f4f6f9;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: #1f2937;
+    }
+    header {
+      background: #ffffff;
+      border-bottom: 1px solid #e5e7eb;
+      padding: 10px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .brand { font-size: 15px; font-weight: 700; color: #111827; letter-spacing: -0.01em; }
+    .header-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .menu-toggle {
+      display: none;
+      width: 32px;
+      height: 32px;
+      padding: 0;
+      border: none;
+      background: transparent;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      line-height: 1;
+      color: #374151;
+    }
+    .actions { display: flex; gap: 8px; white-space: nowrap; }
+    @media (max-width: 640px) {
+      header {
+        flex-direction: column;
+        align-items: stretch;
+        padding: 8px 14px;
+        gap: 0;
+      }
+      .menu-toggle {
+        display: inline-flex;
+      }
+      .actions {
+        display: none;
+        flex-direction: column;
+        width: 100%;
+        padding-top: 12px;
+        margin-top: 12px;
+        border-top: 1px solid #e5e7eb;
+      }
+      .actions.open {
+        display: flex;
+      }
+      .actions button, .actions a.btn {
+        width: 100%;
+        text-align: center;
+        padding: 10px 12px;
+      }
+      main {
+        margin: 16px auto;
+        padding: 0 12px 36px;
+      }
+      .sheet {
+        padding: 20px 18px;
+        border-radius: 16px;
+      }
+    }
+    button, a.btn {
+      padding: 8px 14px;
+      border-radius: 10px;
+      corner-shape: squircle;
+      border: 1px solid #d1d5db;
+      background: #ffffff;
+      color: #374151;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    button:hover, a.btn:hover { background: #f9fafb; }
+    main {
+      max-width: 1000px;
+      margin: 24px auto;
+      padding: 0 20px 48px;
+    }
+    .sheet {
+      background: #ffffff;
+      border-radius: 22px;
+      corner-shape: squircle;
+      padding: 28px 32px;
+      border: 1px solid #e5e7eb;
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.04);
+    }
+    h1 { margin: 0 0 8px; font-size: 20px; color: #111827; }
+    .note { margin: 0 0 18px; font-size: 13px; color: #4b5563; }
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .filter-bar input, .filter-bar select {
+      padding: 8px 12px;
+      border-radius: 10px;
+      corner-shape: squircle;
+      border: 1px solid #d1d5db;
+      font-size: 13px;
+      color: #1f2937;
+      background: #ffffff;
+    }
+    .filter-bar select {
+      appearance: none;
+      -webkit-appearance: none;
+      padding-right: 34px;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%234b5563' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 12px center;
+      cursor: pointer;
+    }
+    .filter-bar input { flex: 1; min-width: 200px; }
+    .pagination {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 16px;
+      font-size: 13px;
+      color: #374151;
+    }
+    .page-btns { display: flex; gap: 8px; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid #e5e7eb; }
+    th { background: #f9fafb; color: #374151; font-weight: 600; }
+    .empty { color: #4b5563; padding: 20px 12px; }
+    .time-date { font-weight: 600; color: #111827; white-space: nowrap; }
+    .time-clock { font-size: 12px; color: #4b5563; margin-top: 2px; white-space: nowrap; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-bar">
+      <div class="brand">存取稽核紀錄</div>
+      <button id="menuToggle" class="menu-toggle" type="button" aria-label="展開選單" aria-expanded="false">☰</button>
+    </div>
+    <div id="actions" class="actions">
+      <button id="refreshBtn" type="button">重新整理</button>
+      <a class="btn" href="/">返回首頁</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="sheet">
+      <h1>FHIR 病歷存取稽核紀錄（Audit Logs）</h1>
+      <p class="note">僅保留查詢時間、醫師識別、病患 ID、存取資源類型與狀態，不含病患姓名與檢驗數值明文。</p>
+
+      <form id="filterForm" class="filter-bar">
+        <input id="searchInput" type="text" placeholder="搜尋醫師名稱或病患 ID..." />
+        <select id="statusSelect">
+          <option value="">全部狀態</option>
+          <option value="SUCCESS">SUCCESS</option>
+          <option value="FAILED">FAILED</option>
+        </select>
+        <button type="submit">搜尋</button>
+        <button id="resetBtn" type="button">清除</button>
+      </form>
+
+      <div style="overflow-x: auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>查詢時間</th>
+              <th>查詢醫師</th>
+              <th>病患 ID</th>
+              <th>存取的 FHIR 資源</th>
+              <th>狀態</th>
+            </tr>
+          </thead>
+          <tbody id="auditTableBody">
+            <tr><td colspan="5" class="empty">載入中...</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="pagination">
+        <span id="pageInfo">共 0 筆</span>
+        <div class="page-btns">
+          <button id="prevBtn" type="button" disabled>上一頁</button>
+          <button id="nextBtn" type="button" disabled>下一頁</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    let currentPage = 1;
+    const pageSize = 10;
+
+    function formatTimestampHtml(isoStr) {
+      const d = new Date(isoStr);
+      if (Number.isNaN(d.getTime())) {
+        return escapeHtml(isoStr);
+      }
+      const pad = (n) => String(n).padStart(2, "0");
+      const datePart = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+      const timePart = `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+      return `<div class="time-date">${datePart}</div><div class="time-clock">${timePart}</div>`;
+    }
+
+    async function loadLogs(page = 1) {
+      currentPage = page;
+      const q = document.getElementById("searchInput").value.trim();
+      const status = document.getElementById("statusSelect").value;
+      const params = new URLSearchParams({ page: String(currentPage), page_size: String(pageSize) });
+      if (q) params.set("q", q);
+      if (status) params.set("status", status);
+
+      const tbody = document.getElementById("auditTableBody");
+      try {
+        const res = await fetch(`/api/audit-logs?${params.toString()}`);
+        const data = await res.json();
+        document.getElementById("pageInfo").textContent =
+          `第 ${data.page} / ${data.total_pages} 頁（共 ${data.total} 筆）`;
+        document.getElementById("prevBtn").disabled = data.page <= 1;
+        document.getElementById("nextBtn").disabled = data.page >= data.total_pages;
+
+        if (!data.logs || data.logs.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="5" class="empty">查無符合條件的稽核紀錄</td></tr>`;
+          return;
+        }
+        tbody.innerHTML = data.logs.map(log => `
+          <tr>
+            <td>${formatTimestampHtml(log.timestamp)}</td>
+            <td>${escapeHtml(log.practitioner_name || "-")}</td>
+            <td>${escapeHtml(log.patient_id)}</td>
+            <td>${escapeHtml(log.resources_accessed)}</td>
+            <td>${escapeHtml(log.status)}</td>
+          </tr>
+        `).join("");
+      } catch {
+        tbody.innerHTML = `<tr><td colspan="5" class="empty">無法讀取稽核紀錄</td></tr>`;
+      }
+    }
+
+    document.getElementById("filterForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      loadLogs(1);
+    });
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      document.getElementById("searchInput").value = "";
+      document.getElementById("statusSelect").value = "";
+      loadLogs(1);
+    });
+    document.getElementById("statusSelect").addEventListener("change", () => loadLogs(1));
+    document.getElementById("prevBtn").addEventListener("click", () => loadLogs(currentPage - 1));
+    document.getElementById("nextBtn").addEventListener("click", () => loadLogs(currentPage + 1));
+
+    const menuToggle = document.getElementById("menuToggle");
+    const actions = document.getElementById("actions");
+    menuToggle.addEventListener("click", () => {
+      const isOpen = actions.classList.toggle("open");
+      menuToggle.textContent = isOpen ? "✕" : "☰";
+      menuToggle.setAttribute("aria-expanded", String(isOpen));
+    });
+
+    document.getElementById("refreshBtn").addEventListener("click", () => {
+      actions.classList.remove("open");
+      menuToggle.textContent = "☰";
+      loadLogs(currentPage);
+    });
+    loadLogs(1);
+  </script>
+</body>
+</html>
