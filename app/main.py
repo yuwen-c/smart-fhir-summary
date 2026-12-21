@@ -11,18 +11,23 @@ from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.db import (
+    add_audit_log,
     consume_oauth_state,
     create_session,
     delete_session,
     get_session,
     init_db,
+    list_audit_logs,
     save_oauth_state,
 )
 from app.fhir_client import (
+    FHIRUnauthorizedError,
     discover_smart_config,
     exchange_code_for_token,
     extract_practitioner_from_id_token,
+    fetch_patient_bundle,
 )
+from app.rules import build_patient_summary
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 STATIC_DIR = BASE_DIR / "static"
@@ -204,3 +209,56 @@ def get_current_session_info(request: Request) -> dict[str, str | None]:
         "iss": session["iss"],
         "expires_at": session["expires_at"],
     }
+
+
+@app.get("/api/patient-summary")
+async def get_patient_summary(request: Request) -> dict:
+    """並發撈取 4 項 FHIR 資源、執行臨床異常判讀，並寫入稽核紀錄。"""
+    session = _get_valid_session(request)
+    resources_label = "Patient,Observation,Condition,MedicationRequest"
+
+    try:
+        bundle = await fetch_patient_bundle(
+            iss=session["iss"],
+            access_token=session["access_token"],
+            patient_id=session["patient_id"],
+        )
+    except FHIRUnauthorizedError:
+        delete_session(session["session_id"])
+        add_audit_log(
+            practitioner_name=session["practitioner_name"],
+            patient_id=session["patient_id"],
+            resources_accessed=resources_label,
+            status="FAILED",
+        )
+        raise HTTPException(status_code=401, detail="醫院授權憑證已失效，請重新啟動")
+    except httpx.HTTPError as exc:
+        add_audit_log(
+            practitioner_name=session["practitioner_name"],
+            patient_id=session["patient_id"],
+            resources_accessed=resources_label,
+            status="FAILED",
+        )
+        raise HTTPException(status_code=502, detail=f"讀取醫院 FHIR 資料失敗：{exc}")
+
+    summary = build_patient_summary(
+        practitioner=session["practitioner_name"] or "Unknown Practitioner",
+        patient_resource=bundle["patient"],
+        observations=bundle["observations"],
+        conditions=bundle["conditions"],
+        medications=bundle["medications"],
+    )
+    add_audit_log(
+        practitioner_name=session["practitioner_name"],
+        patient_id=session["patient_id"],
+        resources_accessed=resources_label,
+        status="SUCCESS",
+    )
+    return summary
+
+
+@app.get("/api/audit-logs")
+def get_audit_logs(request: Request) -> dict:
+    """回傳近期去識別化稽核紀錄（不含病患姓名與檢驗明文）。"""
+    _get_valid_session(request)
+    return {"logs": list_audit_logs(limit=50)}

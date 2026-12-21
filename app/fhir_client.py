@@ -1,3 +1,4 @@
+import asyncio
 import base64
 import json
 from typing import Any
@@ -5,6 +6,10 @@ from typing import Any
 import httpx
 
 HTTP_TIMEOUT_SECONDS = 10.0
+
+
+class FHIRUnauthorizedError(Exception):
+    """醫院 FHIR Server 回傳 401（Token 過期或無效）。"""
 
 
 async def discover_smart_config(iss: str) -> dict[str, str]:
@@ -76,3 +81,58 @@ def extract_practitioner_from_id_token(id_token: str | None) -> str:
         or claims.get("sub")
         or "Unknown Practitioner"
     )
+
+
+async def _fetch_json(client: httpx.AsyncClient, url: str) -> dict[str, Any]:
+    response = await client.get(url)
+    if response.status_code == 401:
+        raise FHIRUnauthorizedError("FHIR Server 回傳 401 Unauthorized")
+    response.raise_for_status()
+    return response.json()
+
+
+def _extract_bundle_entries(bundle: dict[str, Any]) -> list[dict[str, Any]]:
+    entries = bundle.get("entry") or []
+    return [e["resource"] for e in entries if isinstance(e, dict) and isinstance(e.get("resource"), dict)]
+
+
+async def fetch_patient_bundle(iss: str, access_token: str, patient_id: str) -> dict[str, Any]:
+    """並發向醫院 FHIR Server 取得 Patient、Observation、Condition 與 MedicationRequest。"""
+    base = iss.rstrip("/")
+    headers = {
+        "Authorization": f"Bearer {access_token}",
+        "Accept": "application/fhir+json, application/json",
+    }
+
+    async with httpx.AsyncClient(timeout=HTTP_TIMEOUT_SECONDS, headers=headers) as client:
+        patient_task = _fetch_json(client, f"{base}/Patient/{patient_id}")
+        obs_task = _fetch_json(client, f"{base}/Observation?patient={patient_id}&_sort=-date&_count=50")
+        cond_task = _fetch_json(client, f"{base}/Condition?patient={patient_id}&clinical-status=active")
+        med_task = _fetch_json(client, f"{base}/MedicationRequest?patient={patient_id}&status=active")
+
+        results = await asyncio.gather(
+            patient_task,
+            obs_task,
+            cond_task,
+            med_task,
+            return_exceptions=True,
+        )
+
+    for res in results:
+        if isinstance(res, FHIRUnauthorizedError):
+            raise res
+
+    if isinstance(results[0], Exception):
+        raise results[0]
+
+    patient_resource = results[0]
+    observations = [] if isinstance(results[1], Exception) else _extract_bundle_entries(results[1])
+    conditions = [] if isinstance(results[2], Exception) else _extract_bundle_entries(results[2])
+    medications = [] if isinstance(results[3], Exception) else _extract_bundle_entries(results[3])
+
+    return {
+        "patient": patient_resource,
+        "observations": observations,
+        "conditions": conditions,
+        "medications": medications,
+    }
