@@ -96,5 +96,8 @@ flowchart LR
      - `access_token`（用來打 FHIR API）
      - `patient`（目前看診病患的 ID）
      - `id_token`（可解出目前登入的醫師資訊 `fhirUser`）
-   - 將 Token 與 `patient` ID 安全存入後端 Session / DB，最後導向你的前端摘要頁面（例如 `/`）。
+   - 將 Token 與 `patient` ID 安全存入後端 Session / DB，最後導向你的前端摘要頁面（例如 `/summary`）。
+
+> **觀念備忘：為什麼前面沒有傳明文的醫師 ID 與病患 ID？**  
+> 在 `/auth/launch` 階段，EHR 只會把一次性號碼牌 `launch` 交給你的後端，你的後端不需要也不會在此時知道醫師或病患是誰；只要將 `launch` 原封不動交給醫院 Auth Provider，由醫院端自行對照。直到 `/auth/callback` 用 `code` 換完 Token 後，醫院才會在回傳的 `patient` 欄位與 `id_token`（`fhirUser`）中正式告知「病患是誰、醫師是誰」，後端再將其存入 `sessions` 表。
 

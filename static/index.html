@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SMART on FHIR 臨床看診異常摘要系統</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #f4f6f9;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: #1f2937;
+      padding: 24px;
+    }
+    .card {
+      width: 100%;
+      max-width: 520px;
+      background: #ffffff;
+      border-radius: 12px;
+      padding: 32px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
+    }
+    h1 {
+      margin: 0 0 8px;
+      font-size: 22px;
+    }
+    p {
+      margin: 0 0 24px;
+      color: #4b5563;
+      line-height: 1.6;
+      font-size: 14px;
+    }
+    .alert {
+      display: none;
+      margin-bottom: 20px;
+      padding: 12px 14px;
+      border-radius: 8px;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: #991b1b;
+      font-size: 14px;
+    }
+    .btn {
+      display: block;
+      width: 100%;
+      padding: 14px 18px;
+      border: none;
+      border-radius: 8px;
+      background: #2563eb;
+      color: #ffffff;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+      text-decoration: none;
+    }
+    .btn:hover { background: #1d4ed8; }
+    .meta {
+      margin-top: 20px;
+      padding-top: 16px;
+      border-top: 1px solid #e5e7eb;
+      font-size: 12px;
+      color: #6b7280;
+      line-height: 1.6;
+    }
+    code {
+      background: #f3f4f6;
+      padding: 2px 5px;
+      border-radius: 4px;
+    }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <h1>SMART on FHIR 臨床看診異常摘要系統</h1>
+    <p>
+      本系統透過標準 <strong>Provider EHR Launch</strong> 與醫院 FHIR Server 整合，
+      協助醫師於看診時快速檢視病患關鍵異常指標、生命徵象與用藥狀態。
+    </p>
+
+    <div id="errorBox" class="alert"></div>
+
+    <a id="launchBtn" class="btn" href="#">
+      模擬醫院門診系統啟動（Provider EHR Launch）
+    </a>
+
+    <div class="meta">
+      <div>啟動端點：<code id="launchEndpoint"></code></div>
+      <div>測試沙盒：<code>https://launch.smarthealthit.org/</code></div>
+    </div>
+  </main>
+
+  <script>
+    const launchUrl = `${window.location.origin}/auth/launch`;
+    document.getElementById("launchEndpoint").textContent = launchUrl;
+
+    const sandboxUrl = `https://launch.smarthealthit.org/?launch_url=${encodeURIComponent(launchUrl)}`;
+    document.getElementById("launchBtn").href = sandboxUrl;
+
+    const params = new URLSearchParams(window.location.search);
+    const errorMsg = params.get("error");
+    if (errorMsg) {
+      const box = document.getElementById("errorBox");
+      box.textContent = errorMsg;
+      box.style.display = "block";
+    }
+  </script>
+</body>
+</html>
