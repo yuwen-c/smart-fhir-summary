@@ -1,4 +1,4 @@
-# SMART on FHIR 臨床看診異常摘要系統
+# 門診病歷重點摘要系統（SMART on FHIR）
 
 串接 **SMART on FHIR（Provider EHR Launch）** 的臨床輔助系統，協助醫師在有限的門診時間內，透過合法授權即時彙整病患的 FHIR R4 資料，並以視覺化量尺一眼掌握異常血壓、血糖、BMI 與多重用藥風險。
 
@@ -28,7 +28,7 @@
 ```mermaid
 flowchart LR
     Doc["醫師<br/>(瀏覽器)"]
-    App["本系統<br/>(臨床摘要 App)"]
+    App["本系統<br/>(門診病歷重點摘要)"]
 
     subgraph Hospital["醫院端"]
         EHR["EHR<br/>門診系統"]
@@ -58,7 +58,7 @@ flowchart LR
 | :--- | :--- |
 | **Python / FastAPI + `httpx`** | 單次看診需同時呼叫 4 支外部 FHIR API（`Patient`、`Observation`、`Condition`、`MedicationRequest`），透過 `asyncio.gather` 非同步並發查詢可顯著降低等待延遲；且 FastAPI 具備清晰型別驗證與自動 OpenAPI 文件。 |
 | **SQLite** | 因病歷不落地，本地 DB 僅儲存輕量的 OAuth `state`、Session 對應與 Audit Log，SQLite 零設定即可運行；資料存取邏輯已獨立封裝於 `app/db.py`，未來可視部署規模抽換為 PostgreSQL 或 MSSQL。 |
-| **純 HTML + 原生 JS + 純 CSS 量尺** | 互動聚焦於單一臨床摘要儀表板，由 FastAPI 直接提供靜態頁面可省去 CORS 與前端打包流程；以純 CSS 實作標準值對照量尺，維持零外部依賴與極快載入速度。 |
+| **純 HTML + 原生 JS + 純 CSS 量尺** | 互動聚焦於單一門診病歷重點摘要儀表板，由 FastAPI 直接提供靜態頁面可省去 CORS 與前端打包流程；以純 CSS 實作標準值對照量尺，維持零外部依賴與極快載入速度。 |
 | **`uv`** | 現代化 Python 套件管理工具，搭配 `pyproject.toml` 與 `uv.lock` 確保環境可重現，單指令即可啟動服務。 |
 
 ---
@@ -71,7 +71,7 @@ flowchart LR
 uv run uvicorn app.main:app --reload
 ```
 
-啟動後開啟瀏覽器前往 [http://127.0.0.1:8000/](http://127.0.0.1:8000/)，點擊 **「模擬醫院門診系統啟動（Provider EHR Launch）」**，即可透過公開測試沙盒（`launch.smarthealthit.org`）選擇模擬醫師與病患並進入看診異常摘要畫面。
+啟動後開啟瀏覽器前往 [http://127.0.0.1:8000/](http://127.0.0.1:8000/)，點擊 **「模擬醫院門診系統啟動（Provider EHR Launch）」**，即可透過公開測試沙盒（`launch.smarthealthit.org`）選擇模擬醫師與病患並進入門診病歷重點摘要畫面。
 
 ---
 

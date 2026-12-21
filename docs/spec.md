@@ -1,4 +1,4 @@
-# SMART on FHIR 臨床看診異常摘要系統 — 專案規格書
+# 門診病歷重點摘要系統（SMART on FHIR）— 專案規格書
 
 > 核心模式：**Provider EHR Launch（醫師院內啟動）** ＋ **Backend-for-Frontend（Confidential Client）**
 
