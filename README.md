@@ -23,6 +23,6 @@ uv run uvicorn app.main:app --reload
 
 - [專案規格書](docs/spec.md)
 - [SMART on FHIR 啟動模式說明](docs/launch-modes.md)
-- [實作計畫](docs/實作計畫.md)
+- [實作現況](docs/實作現況.md)
 - [後端業務需求](docs/後端業務需求.md)
 - [前端業務需求](docs/前端業務需求.md)
