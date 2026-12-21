@@ -3,82 +3,448 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>授權狀態確認 — SMART on FHIR</title>
+  <title>看診異常摘要 — SMART on FHIR</title>
   <style>
+    * { box-sizing: border-box; }
     body {
       margin: 0;
-      min-height: 100vh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
       background: #f4f6f9;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       color: #1f2937;
-      padding: 24px;
     }
-    .card {
-      width: 100%;
-      max-width: 560px;
+    header {
       background: #ffffff;
-      border-radius: 12px;
-      padding: 28px;
-      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
+      border-bottom: 1px solid #e5e7eb;
+      padding: 14px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
     }
-    .badge {
-      display: inline-block;
-      padding: 4px 10px;
+    .brand {
+      font-size: 18px;
+      font-weight: 700;
+      color: #111827;
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+    }
+    .practitioner-tag {
+      background: #eff6ff;
+      color: #1d4ed8;
+      padding: 6px 12px;
       border-radius: 999px;
-      background: #dcfce7;
-      color: #166534;
-      font-size: 13px;
       font-weight: 600;
-      margin-bottom: 12px;
-    }
-    pre {
-      background: #f3f4f6;
-      padding: 14px;
-      border-radius: 8px;
-      overflow-x: auto;
       font-size: 13px;
     }
     button {
-      margin-top: 12px;
-      padding: 10px 16px;
-      border: none;
+      padding: 8px 14px;
       border-radius: 8px;
-      background: #ef4444;
-      color: #fff;
+      border: 1px solid #d1d5db;
+      background: #ffffff;
+      color: #374151;
+      font-size: 13px;
       font-weight: 600;
       cursor: pointer;
+    }
+    button:hover { background: #f9fafb; }
+    .btn-primary {
+      background: #2563eb;
+      border-color: #2563eb;
+      color: #ffffff;
+    }
+    .btn-primary:hover { background: #1d4ed8; }
+    .btn-danger {
+      background: #ffffff;
+      border-color: #fca5a5;
+      color: #b91c1c;
+    }
+    .btn-danger:hover { background: #fef2f2; }
+
+    main {
+      max-width: 1040px;
+      margin: 24px auto;
+      padding: 0 20px 40px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+    .card {
+      background: #ffffff;
+      border-radius: 12px;
+      padding: 20px 24px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
+    }
+    .card h2 {
+      margin: 0 0 14px;
+      font-size: 16px;
+      color: #111827;
+    }
+    .patient-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px 28px;
+      align-items: baseline;
+    }
+    .patient-name {
+      font-size: 22px;
+      font-weight: 700;
+      color: #111827;
+    }
+    .patient-meta {
+      font-size: 14px;
+      color: #4b5563;
+    }
+    .alerts-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .alert-item {
+      padding: 14px 16px;
+      border-radius: 10px;
+      border-left: 5px solid;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .alert-high {
+      background: #fef2f2;
+      border-color: #dc2626;
+      color: #991b1b;
+    }
+    .alert-medium {
+      background: #fffbeb;
+      border-color: #d97706;
+      color: #92400e;
+    }
+    .alert-ok {
+      background: #f0fdf4;
+      border-color: #16a34a;
+      color: #166534;
+    }
+    .alert-title { font-weight: 700; font-size: 15px; }
+    .alert-detail { font-size: 14px; }
+    .alert-date { font-size: 12px; opacity: 0.8; }
+
+    .vitals-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+    }
+    .vital-box {
+      border: 1px solid #e5e7eb;
+      border-radius: 10px;
+      padding: 14px 16px;
+      background: #f9fafb;
+    }
+    .vital-label { font-size: 13px; color: #6b7280; margin-bottom: 6px; }
+    .vital-value { font-size: 20px; font-weight: 700; color: #111827; }
+    .vital-date { font-size: 12px; color: #6b7280; margin-top: 4px; }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 20px;
+    }
+    .item-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .item-list li {
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: #f9fafb;
+      border: 1px solid #e5e7eb;
+    }
+    .item-name { font-weight: 600; font-size: 14px; color: #111827; }
+    .item-sub { font-size: 12px; color: #6b7280; margin-top: 3px; }
+    .empty { color: #6b7280; font-size: 14px; }
+
+    .status-banner {
+      padding: 16px 20px;
+      border-radius: 10px;
+      background: #eff6ff;
+      color: #1e40af;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .status-error {
+      background: #fef2f2;
+      color: #991b1b;
+      border: 1px solid #fecaca;
+    }
+    .hidden { display: none !important; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th, td {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid #e5e7eb;
+    }
+    th { background: #f9fafb; color: #374151; font-weight: 600; }
+    .audit-note {
+      font-size: 12px;
+      color: #6b7280;
+      margin: -6px 0 12px;
     }
   </style>
 </head>
 <body>
-  <main class="card">
-    <div class="badge">Phase 2 授權驗證成功</div>
-    <h2>已建立後端 Session</h2>
-    <p>前端僅持有 HttpOnly Cookie，以下為後端 <code>/api/me</code> 回傳的登入摘要（不含 access_token）：</p>
-    <pre id="sessionInfo">載入中...</pre>
-    <button id="logoutBtn" type="button">登出並清除 Session</button>
+  <header>
+    <div class="brand">SMART on FHIR 臨床看診異常摘要系統</div>
+    <div class="toolbar">
+      <span id="practitionerTag" class="practitioner-tag">醫師：載入中...</span>
+      <button id="refreshBtn" type="button">重新整理</button>
+      <button id="auditBtn" class="btn-primary" type="button">查看稽核紀錄</button>
+      <button id="logoutBtn" class="btn-danger" type="button">登出</button>
+    </div>
+  </header>
+
+  <main>
+    <div id="loadingBanner" class="status-banner">正在向醫院 FHIR Server 取得病患臨床資料...</div>
+    <div id="errorBanner" class="status-banner status-error hidden">
+      <span id="errorText"></span>
+      <button id="retryBtn" type="button">重試</button>
+    </div>
+
+    <section id="contentArea" class="hidden" style="display: flex; flex-direction: column; gap: 20px;">
+      <!-- 病患基本資料 -->
+      <div class="card">
+        <div class="patient-bar">
+          <span id="patientName" class="patient-name">-</span>
+          <span id="patientGenderAge" class="patient-meta">-</span>
+          <span id="patientBirth" class="patient-meta">-</span>
+          <span id="patientId" class="patient-meta">-</span>
+        </div>
+      </div>
+
+      <!-- 異常預警摘要 -->
+      <div class="card">
+        <h2>異常預警摘要</h2>
+        <div id="alertsList" class="alerts-list"></div>
+      </div>
+
+      <!-- 近期關鍵生命徵象 -->
+      <div class="card">
+        <h2>近期關鍵生命徵象（Observation）</h2>
+        <div id="vitalsGrid" class="vitals-grid"></div>
+      </div>
+
+      <!-- 既有診斷與目前用藥 -->
+      <div class="two-col">
+        <div class="card">
+          <h2>既有診斷（Condition）</h2>
+          <ul id="conditionsList" class="item-list"></ul>
+        </div>
+        <div class="card">
+          <h2>目前用藥（MedicationRequest）</h2>
+          <ul id="medicationsList" class="item-list"></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- 稽核紀錄檢視區 -->
+    <section id="auditSection" class="card hidden">
+      <h2>系統查詢稽核紀錄（Audit Logs）</h2>
+      <p class="audit-note">本稽核紀錄僅保留醫師識別、病患 ID 與存取資源類型，不含病患姓名與檢驗數值明文。</p>
+      <div style="overflow-x: auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>查詢時間 (UTC)</th>
+              <th>查詢醫師</th>
+              <th>病患 ID</th>
+              <th>存取的 FHIR 資源</th>
+              <th>狀態</th>
+            </tr>
+          </thead>
+          <tbody id="auditTableBody"></tbody>
+        </table>
+      </div>
+    </section>
   </main>
 
   <script>
-    async function loadMe() {
-      const res = await fetch("/api/me");
+    const loadingBanner = document.getElementById("loadingBanner");
+    const errorBanner = document.getElementById("errorBanner");
+    const errorText = document.getElementById("errorText");
+    const contentArea = document.getElementById("contentArea");
+    const auditSection = document.getElementById("auditSection");
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function renderAlerts(alerts) {
+      const container = document.getElementById("alertsList");
+      if (!alerts || alerts.length === 0) {
+        container.innerHTML = `
+          <div class="alert-item alert-ok">
+            <div class="alert-title">目前無異常預警項目</div>
+            <div class="alert-detail">依系統預設規則檢視，血壓、血糖、BMI 與用藥數量皆未觸發警戒門檻。</div>
+          </div>`;
+        return;
+      }
+      container.innerHTML = alerts.map(a => {
+        const cls = a.level === "high" ? "alert-high" : "alert-medium";
+        const dateHtml = a.recordedDate ? `<div class="alert-date">量測日期：${escapeHtml(a.recordedDate)}</div>` : "";
+        return `
+          <div class="alert-item ${cls}">
+            <div class="alert-title">${escapeHtml(a.title)}</div>
+            <div class="alert-detail">${escapeHtml(a.detail)}</div>
+            ${dateHtml}
+          </div>`;
+      }).join("");
+    }
+
+    function renderVitals(vitals) {
+      const bp = vitals?.bloodPressure;
+      const items = [
+        {
+          label: "血壓 (Blood Pressure)",
+          value: bp ? `${bp.systolic ?? "-"} / ${bp.diastolic ?? "-"} ${bp.unit}` : "無紀錄",
+          date: bp?.date
+        },
+        {
+          label: "糖化血色素 (HbA1c)",
+          value: vitals?.hba1c ? `${vitals.hba1c.value} ${vitals.hba1c.unit}` : "無紀錄",
+          date: vitals?.hba1c?.date
+        },
+        {
+          label: "血糖 (Glucose)",
+          value: vitals?.glucose ? `${vitals.glucose.value} ${vitals.glucose.unit}` : "無紀錄",
+          date: vitals?.glucose?.date
+        },
+        {
+          label: "身體質量指數 (BMI)",
+          value: vitals?.bmi ? `${vitals.bmi.value} ${vitals.bmi.unit}` : "無紀錄",
+          date: vitals?.bmi?.date
+        }
+      ];
+
+      document.getElementById("vitalsGrid").innerHTML = items.map(v => `
+        <div class="vital-box">
+          <div class="vital-label">${escapeHtml(v.label)}</div>
+          <div class="vital-value">${escapeHtml(v.value)}</div>
+          <div class="vital-date">${v.date ? "日期：" + escapeHtml(v.date) : ""}</div>
+        </div>
+      `).join("");
+    }
+
+    function renderList(elId, items, dateKey, dateLabel) {
+      const el = document.getElementById(elId);
+      if (!items || items.length === 0) {
+        el.innerHTML = `<li class="empty">目前無相關紀錄</li>`;
+        return;
+      }
+      el.innerHTML = items.map(item => `
+        <li>
+          <div class="item-name">${escapeHtml(item.name)}</div>
+          <div class="item-sub">狀態：${escapeHtml(item.status)}${item[dateKey] ? ` ｜ ${dateLabel}：${escapeHtml(item[dateKey])}` : ""}</div>
+        </li>
+      `).join("");
+    }
+
+    async function loadSummary() {
+      loadingBanner.classList.remove("hidden");
+      errorBanner.classList.add("hidden");
+
+      try {
+        const res = await fetch("/api/patient-summary");
+        if (res.status === 401) {
+          window.location.href = "/?error=" + encodeURIComponent("登入狀態已過期，請重新由門診系統啟動");
+          return;
+        }
+        if (!res.ok) {
+          throw new Error("無法取得病患資料（HTTP " + res.status + "）");
+        }
+        const data = await res.json();
+
+        document.getElementById("practitionerTag").textContent = `醫師：${data.practitioner}`;
+        const p = data.patient;
+        document.getElementById("patientName").textContent = p.name;
+        document.getElementById("patientGenderAge").textContent = `性別：${p.gender}${p.age !== null ? ` ｜ 年齡：${p.age} 歲` : ""}`;
+        document.getElementById("patientBirth").textContent = `生日：${p.birthDate || "無紀錄"}`;
+        document.getElementById("patientId").textContent = `Patient ID：${p.id}`;
+
+        renderAlerts(data.alerts);
+        renderVitals(data.vitals);
+        renderList("conditionsList", data.conditions, "onsetDate", "起始日期");
+        renderList("medicationsList", data.medications, "authoredOn", "開立日期");
+
+        contentArea.classList.remove("hidden");
+      } catch (err) {
+        errorText.textContent = err.message || "系統發生錯誤，請稍後再試";
+        errorBanner.classList.remove("hidden");
+      } finally {
+        loadingBanner.classList.add("hidden");
+      }
+    }
+
+    async function loadAuditLogs() {
+      const res = await fetch("/api/audit-logs");
       if (res.status === 401) {
         window.location.href = "/?error=" + encodeURIComponent("登入狀態已過期，請重新由門診系統啟動");
         return;
       }
       const data = await res.json();
-      document.getElementById("sessionInfo").textContent = JSON.stringify(data, null, 2);
+      const tbody = document.getElementById("auditTableBody");
+      if (!data.logs || data.logs.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="empty">目前尚無稽核紀錄</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = data.logs.map(log => `
+        <tr>
+          <td>${escapeHtml(log.timestamp)}</td>
+          <td>${escapeHtml(log.practitioner_name || "-")}</td>
+          <td>${escapeHtml(log.patient_id)}</td>
+          <td>${escapeHtml(log.resources_accessed)}</td>
+          <td>${escapeHtml(log.status)}</td>
+        </tr>
+      `).join("");
     }
+
+    document.getElementById("refreshBtn").addEventListener("click", loadSummary);
+    document.getElementById("retryBtn").addEventListener("click", loadSummary);
+
+    document.getElementById("auditBtn").addEventListener("click", async () => {
+      const isHidden = auditSection.classList.contains("hidden");
+      if (isHidden) {
+        await loadAuditLogs();
+        auditSection.classList.remove("hidden");
+        auditSection.scrollIntoView({ behavior: "smooth" });
+      } else {
+        auditSection.classList.add("hidden");
+      }
+    });
 
     document.getElementById("logoutBtn").addEventListener("click", async () => {
       await fetch("/auth/logout", { method: "POST" });
       window.location.href = "/";
     });
 
-    loadMe();
+    loadSummary();
   </script>
 </body>
 </html>
