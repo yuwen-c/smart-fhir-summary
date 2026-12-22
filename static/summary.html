@@ -715,8 +715,15 @@
         const genderMap = { male: "男", female: "女", other: "其他", unknown: "未知" };
         const genderZh = genderMap[(p.gender || "").toLowerCase()] || p.gender || "未知";
         document.getElementById("patientName").textContent = p.name;
-        document.getElementById("patientPrimary").textContent = `${genderZh} ｜ ${p.age !== null ? `${p.age} 歲` : "年齡未知"}`;
-        document.getElementById("patientBirth").textContent = p.birthDate ? `生日 ${p.birthDate}` : "";
+        const ageLabel = p.age !== null ? `${p.age} 歲` : "年齡未知";
+        document.getElementById("patientPrimary").textContent = `${genderZh} ｜ ${ageLabel}`;
+        const dateParts = [];
+        if (p.birthDate) dateParts.push(`生日 ${escapeHtml(p.birthDate)}`);
+        if (p.deceased) {
+          const deceasedText = p.deceasedDate ? `死亡日期 ${escapeHtml(p.deceasedDate)}` : "已故";
+          dateParts.push(`<strong style="color:#111827;">${deceasedText}</strong>`);
+        }
+        document.getElementById("patientBirth").innerHTML = dateParts.join(" ｜ ");
 
         renderVitals(data.vitals);
         renderMedicationHeader(data.medications);

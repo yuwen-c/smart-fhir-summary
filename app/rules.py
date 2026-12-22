@@ -59,15 +59,15 @@ def _format_patient_name(patient: dict[str, Any]) -> str:
     return full or "未提供姓名"
 
 
-def _calculate_age(birth_date_str: str | None) -> int | None:
+def _calculate_age(birth_date_str: str | None, reference_date_str: str | None = None) -> int | None:
     if not birth_date_str:
         return None
     try:
         dob = date.fromisoformat(birth_date_str[:10])
+        ref = date.fromisoformat(reference_date_str[:10]) if reference_date_str else date.today()
     except ValueError:
         return None
-    today = date.today()
-    return today.year - dob.year - ((today.month, today.day) < (dob.month, dob.day))
+    return ref.year - dob.year - ((ref.month, ref.day) < (dob.month, dob.day))
 
 
 def _obs_date(obs: dict[str, Any]) -> str | None:
@@ -249,6 +249,14 @@ def build_patient_summary(
     medications: list[dict[str, Any]],
 ) -> dict[str, Any]:
     birth_date = patient_resource.get("birthDate")
+    raw_deceased_dt = patient_resource.get("deceasedDateTime")
+    deceased_date = (
+        raw_deceased_dt[:10]
+        if isinstance(raw_deceased_dt, str) and len(raw_deceased_dt) >= 10
+        else None
+    )
+    deceased = bool(deceased_date or patient_resource.get("deceasedBoolean") is True)
+
     vitals = _extract_vitals(observations)
     parsed_conditions = _parse_conditions(conditions)
     parsed_medications = _parse_medications(medications)
@@ -261,7 +269,9 @@ def build_patient_summary(
             "name": _format_patient_name(patient_resource),
             "gender": patient_resource.get("gender") or "unknown",
             "birthDate": birth_date,
-            "age": _calculate_age(birth_date),
+            "age": _calculate_age(birth_date, reference_date_str=deceased_date),
+            "deceased": deceased,
+            "deceasedDate": deceased_date,
         },
         "alerts": alerts,
         "vitals": vitals,
