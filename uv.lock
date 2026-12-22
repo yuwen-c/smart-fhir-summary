@@ -411,7 +411,7 @@ wheels = [
 ]
 
 [[package]]
-name = "smart-on-fhir-demo"
+name = "smart-fhir-summary"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [

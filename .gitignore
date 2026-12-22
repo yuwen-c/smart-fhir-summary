@@ -12,5 +12,8 @@ __pycache__/
 .env
 .env.local
 
+# Screenshots
+screenshots/
+
 # macOS
 .DS_Store

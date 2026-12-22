@@ -1,5 +1,5 @@
 [project]
-name = "smart-on-fhir-demo"
+name = "smart-fhir-summary"
 version = "0.1.0"
 description = "門診病歷重點摘要系統 (SMART on FHIR)"
 requires-python = ">=3.12"

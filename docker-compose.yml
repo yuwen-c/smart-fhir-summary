@@ -1,0 +1,12 @@
+services:
+  smart-fhir-summary:
+    build: .
+    container_name: smart-fhir-summary
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      - SQLITE_DB_PATH=/app/data/app.db
+      - SMART_CLIENT_ID=smart_clinical_app
+    volumes:
+      - ./data:/app/data
